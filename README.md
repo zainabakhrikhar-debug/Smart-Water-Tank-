@@ -7,11 +7,11 @@ Réservoirs virtuels avec niveau simulé (%), alertes presque vide/plein, LED = 
 **Valeur ajoutée : prévision de l'autonomie restante.**
 Application web sécurisée : comptes ADMIN / USER, API REST protégée par token JWT, alerte ESP32 hors ligne.
 
-> Binôme : _Nom 1_ – _Nom 2_
-> Vidéo de démonstration : _lien_
-> Documentation Postman : _lien_
-
----
+> Binôme : Akhrikhar Zainab – Lezhar Dina
+>
+> Vidéo de démonstration : (à venir)
+>
+> Collection Postman : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-workspace/collection/71q3wbv/smart-water-tank-api-v2-scurise
 
 ## 1. Fonctionnalités
 
