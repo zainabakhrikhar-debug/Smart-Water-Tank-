@@ -7,11 +7,9 @@ Réservoirs virtuels avec niveau simulé (%), alertes presque vide/plein, LED = 
 **Valeur ajoutée : prévision de l'autonomie restante.**
 Application web sécurisée : comptes ADMIN / USER, API REST protégée par token JWT, alerte ESP32 hors ligne.
 
-> Binôme : Akhrikhar Zainab – Lezhar Dina
->
-> Vidéo de démonstration : (à venir)
->
-> Collection Postman : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-workspace/collection/71q3wbv/smart-water-tank-api-v2-scurise
+- **Binôme :** Akhrikhar Zainab – Lazhar Dina
+- **Vidéo de démonstration :** (à venir)
+- **Collection Postman :** https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-workspace/collection/71q3wbv/smart-water-tank-api-v2-scurise
 
 ## 1. Fonctionnalités
 
@@ -63,7 +61,32 @@ Application web sécurisée : comptes ADMIN / USER, API REST protégée par toke
 | Changer le mode, commander la pompe | ✅ | ✅ |
 | Lister, créer et supprimer des utilisateurs | ❌ (403) | ✅ |
 
-## 3. Matériel et montage
+## 3. Diagrammes
+
+### 3.1 Cas d'utilisation (ADMIN / USER)
+![Cas d'utilisation (ADMIN / USER)](docs/diagrammes/01_cas_utilisation.png)
+
+### 3.2 Architecture générale
+![Architecture générale](docs/diagrammes/02_architecture.png)
+
+### 3.3 Séquence d'une mesure
+![Séquence d'une mesure](docs/diagrammes/03_sequence_mesure.png)
+
+### 3.4 Séquence d'une commande
+![Séquence d'une commande](docs/diagrammes/04_sequence_commande.png)
+
+### 3.5 Logique de la pompe
+![Logique de la pompe](docs/diagrammes/05_logique_pompe.png)
+
+### 3.6 Diagramme de classes
+![Diagramme de classes](docs/diagrammes/06_classes.png)
+
+### 3.7 Schéma des données
+![Schéma des données](docs/diagrammes/07_schema_donnees.png)
+
+Les données sont gardées en mémoire, dans `users.json` et dans `historique_cycles.csv`. Cette version n'utilise pas MongoDB.
+
+## 4. Matériel et montage
 
 ### Matériel utilisé
 | Composant | Quantité |
@@ -71,7 +94,7 @@ Application web sécurisée : comptes ADMIN / USER, API REST protégée par toke
 | ESP32 DevKit (ESP-WROOM-32, 30 broches, USB-C) | 1 |
 | Breadboard 830 points | 1 |
 | LED rouge (pompe A) et LED verte (pompe B) | 2 |
-| Résistances 220 Ω (rouge-rouge-marron) | 2 |
+| Résistances 330 Ω (orange-orange-marron) | 2 |
 | Bouton poussoir 4 pattes | 1 |
 | Fils Dupont mâle-mâle et mâle-femelle | ~10 |
 | Câble USB-C (données) | 1 |
@@ -91,9 +114,15 @@ L'ESP32 reste **à côté** de la breadboard : il est relié avec des fils mâle
 
 ![Montage](docs/montage_breadboard.png)
 
-## 4. Installation pas à pas
+Photo du montage réel :
 
-### 4.1 ESP32
+![Montage réel](docs/photos-prototype/montage_reel.jpg)
+
+Sur notre breadboard, les numéros de colonnes sont différents, mais les connexions sont les mêmes.
+
+## 5. Installation pas à pas
+
+### 5.1 ESP32
 1. Installer **Arduino IDE 2**.
 2. *Fichier → Préférences* → URL de gestionnaire de cartes :
    `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
@@ -105,7 +134,7 @@ L'ESP32 reste **à côté** de la breadboard : il est relié avec des fils mâle
 
 > ⚠️ L'ESP32 ne fonctionne qu'en WiFi **2,4 GHz** (le partage de connexion du téléphone marche très bien). Si aucun port COM n'apparaît : installer le pilote **CH340** ou **CP2102**, ou changer de câble USB.
 
-### 4.2 Node-RED
+### 5.2 Node-RED
 1. Installer **Node.js** (version LTS).
 2. Dans un terminal : `npm install -g --unsafe-perm node-red`, puis lancer `node-red`.
 3. Ouvrir http://localhost:1880 → *☰ → Importer* → choisir `node-red/flow.json` → **Importer** → **Déployer**.
@@ -117,12 +146,12 @@ L'ESP32 reste **à côté** de la breadboard : il est relié avec des fils mâle
 5. Application web : **http://localhost:1880/app**
 6. Compte par défaut : **admin / admin123** (créé automatiquement dans `users.json` au premier démarrage).
 
-### 4.3 Postman
+### 5.3 Postman
 1. Postman → **Import** → `postman/SmartWaterTank.postman_collection.json`.
 2. Les variables (`baseUrl`, `adminUser`, `adminPass`, `userUser`, `userPass`) sont dans l'onglet **Variables** de la collection.
 3. Clic droit sur la collection → **Run collection** : les tokens sont enregistrés automatiquement et les 28 tests doivent être verts.
 
-## 5. API REST
+## 6. API REST
 
 Toutes les routes, sauf `/api/login`, demandent le header `Authorization: Bearer <token>`.
 
@@ -143,7 +172,7 @@ Codes d'erreur de sécurité :
 - **401 Unauthorized** : pas de token, token falsifié ou expiré (durée de validité : 8 h)
 - **403 Forbidden** : token valide mais rôle insuffisant (un USER qui veut gérer les utilisateurs). Chaque refus est inscrit dans le journal (type SECURITE).
 
-## 6. Fonctionnement détaillé
+## 7. Fonctionnement détaillé
 
 ### Hystérésis (mode auto)
 ```
@@ -170,7 +199,7 @@ Ensuite : bannière rouge + notification dans l'application, événement dans le
 - **JWT signé HS256** (secret aléatoire généré au démarrage), avec une expiration.
 - Vérification du rôle sur **chaque route**, côté serveur (masquer le menu dans la page ne suffit pas).
 
-## 7. Scénario de soutenance (10 min)
+## 8. Scénario de soutenance (10 min)
 
 | Temps | Étape | Ce qu'on montre |
 |---|---|---|
@@ -185,19 +214,27 @@ Ensuite : bannière rouge + notification dans l'application, événement dans le
 | 8:30 | **8. Coupure de l'ESP32** | Débrancher le câble USB → en ≤ 10 s : bannière rouge « ESP32 HORS LIGNE », boutons désactivés, événement APPAREIL dans le journal → rebrancher → « ESP32 en ligne » |
 | 9:30 | Conclusion | Valeur ajoutée (autonomie) et améliorations possibles |
 
-## 8. Structure du dépôt
+## 9. Structure du dépôt
 ```
-smart-water-tank/
-├── esp32/smart_tank/smart_tank.ino   code ESP32
-├── node-red/flow.json                flow à importer (application web + API + MQTT)
+Smart-Water-Tank/
+├── README.md
+├── docs/
+│   ├── CONTRAT_INTERFACE.md           règles communes ESP32 / Node-RED
+│   ├── montage_breadboard.png         montage trou par trou
+│   ├── schema_branchements.png        schéma des branchements
+│   ├── diagrammes/                    les 7 diagrammes de la section 3
+│   ├── photos-prototype/              photo du montage réel
+│   └── rapport/                       rapport de la partie ESP32
+├── esp32/
+│   ├── README.md
+│   └── smart_tank/smart_tank.ino      code ESP32
+├── node-red/flow.json                 flow à importer (application web + API + MQTT)
 ├── postman/SmartWaterTank.postman_collection.json
-├── tools/simulateur_esp32.js          simule l'ESP32 (tests sans la carte)
-├── docs/                             schémas de montage, CONTRAT_INTERFACE.md, rapport, captures
-└── README.md
+└── tools/simulateur_esp32.js          simule l'ESP32 (tests sans la carte)
 ```
 Fichiers créés par Node-RED à l'exécution (dans son dossier de travail) : `users.json`, `historique_cycles.csv`.
 
-## 9. Améliorations possibles
+## 10. Améliorations possibles
 - Vrai capteur de niveau (ultrason HC-SR04) et vraie pompe via un module relais
 - Buzzer pour les alertes et potentiomètre pour régler la consommation en direct
 - HTTPS et broker MQTT privé avec identifiants (au lieu du broker public)
