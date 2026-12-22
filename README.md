@@ -1,0 +1,206 @@
+# Smart Water Tank Management – Mini-projet IoT ESP32
+
+Mini-projet IoT – Licence IDAI, FST Tanger
+**Sujet 03 – Smart Water Tank Management**
+
+Réservoirs virtuels avec niveau simulé (%), alertes presque vide/plein, LED = pompe avec hystérésis (modes auto/manuel), historique des cycles.
+**Valeur ajoutée : prévision de l'autonomie restante.**
+Application web sécurisée : comptes ADMIN / USER, API REST protégée par token JWT, alerte ESP32 hors ligne.
+
+> Binôme : _Nom 1_ – _Nom 2_
+> Vidéo de démonstration : _lien_
+> Documentation Postman : _lien_
+
+---
+
+## 1. Fonctionnalités
+
+| Fonction | Où ? |
+|---|---|
+| 2 réservoirs virtuels A et B, niveau simulé en % | ESP32 |
+| LED = pompe (allumée = remplissage) | ESP32 |
+| Hystérésis en mode auto : pompe ON à 20 %, OFF à 90 % | ESP32 |
+| Mode manuel (application web, API ou bouton physique) | ESP32 + Node-RED |
+| Sécurité : la pompe se coupe toujours à 100 % | ESP32 |
+| Alertes presque vide (< 15 %) / presque plein (> 95 %) | ESP32 + Node-RED |
+| **Prévision de l'autonomie** (temps avant 20 %, avant 0 %, avant plein) | Node-RED |
+| Historique des cycles de pompe (+ fichier CSV) | Node-RED |
+| Journal des événements (alertes, commandes, connexions, sécurité, appareil) | Node-RED |
+| **Connexion avec comptes ADMIN / USER** (mots de passe hachés SHA-256 + sel) | Node-RED |
+| **Gestion des utilisateurs** (créer, lister, supprimer) réservée à l'ADMIN | Node-RED |
+| **API REST protégée par token JWT** : 401 sans token, 403 si rôle insuffisant | Node-RED |
+| **Alerte ESP32 hors ligne** : Last Will MQTT + watchdog 10 s | ESP32 + Node-RED |
+
+## 2. Architecture
+
+```
+ ┌──────────────┐  état JSON (1/s)   ┌──────────────────┐        ┌───────────────────────────┐
+ │    ESP32     │ ─────────────────▶ │   Broker MQTT    │ ─────▶ │         Node-RED          │
+ │ simulation   │                    │broker.hivemq.com │        │ - analyse, autonomie      │
+ │ hystérésis   │ ◀───────────────── │      :1883       │ ◀───── │ - historique, journal     │
+ │ LEDs, bouton │    commandes       │                  │        │ - watchdog hors ligne     │
+ │ Last Will    │ ── "offline" ────▶ │                  │        │ - API REST + JWT (/api)   │
+ └──────────────┘                    └──────────────────┘        │ - application web (/app)  │
+                                                                 └─────────────▲─────────────┘
+                                                                               │ HTTP + Bearer token
+                                                          Navigateur (ADMIN/USER) et Postman
+```
+
+### Topics MQTT
+
+| Topic | Sens | Contenu |
+|---|---|---|
+| `idai/zainab/tank/A/state` | ESP32 → Node-RED | `{"tank":"A","level":63.2,"pump":1,"mode":"auto","alert":"none","rssi":-58}` |
+| `idai/zainab/tank/A/cmd/mode` | Node-RED → ESP32 | `auto` ou `manual` |
+| `idai/zainab/tank/A/cmd/pump` | Node-RED → ESP32 | `on` ou `off` (ignoré en mode auto) |
+| `idai/zainab/tank/status` | ESP32 / broker → Node-RED | `online` (à la connexion), `offline` (Last Will, publié par le broker si l'ESP32 disparaît) |
+
+### Rôles
+
+| Action | USER | ADMIN |
+|---|---|---|
+| Voir les mesures en direct, l'historique et le journal | ✅ | ✅ |
+| Changer le mode, commander la pompe | ✅ | ✅ |
+| Lister, créer et supprimer des utilisateurs | ❌ (403) | ✅ |
+
+## 3. Matériel et montage
+
+### Matériel utilisé
+| Composant | Quantité |
+|---|---|
+| ESP32 DevKit (ESP-WROOM-32, 30 broches, USB-C) | 1 |
+| Breadboard 830 points | 1 |
+| LED rouge (pompe A) et LED verte (pompe B) | 2 |
+| Résistances 220 Ω (rouge-rouge-marron) | 2 |
+| Bouton poussoir 4 pattes | 1 |
+| Fils Dupont mâle-mâle et mâle-femelle | ~10 |
+| Câble USB-C (données) | 1 |
+
+### Branchements
+| Composant | Broche ESP32 | Trous de la breadboard |
+|---|---|---|
+| GND | GND | ligne bleue (–) du bas = GND commun |
+| LED A rouge (pompe A) | **D25** → e22 | résistance d22–d26, LED : patte longue c26, patte courte c27, fil a27 → ligne bleue |
+| LED B verte (pompe B) | **D26** → e32 | résistance d32–d36, LED : patte longue c36, patte courte c37, fil a37 → ligne bleue |
+| Bouton AUTO/MANUEL | **D4** → j5 | bouton à cheval sur la rainure (f5, f7, e5, e7), fil a7 → ligne bleue |
+
+L'ESP32 reste **à côté** de la breadboard : il est relié avec des fils mâle-femelle (côté femelle sur la broche de l'ESP32).
+
+- Schéma pas à pas, trou par trou : `docs/montage_breadboard.png`
+- Schéma des branchements : `docs/schema_branchements.png`
+
+![Montage](docs/montage_breadboard.png)
+
+## 4. Installation pas à pas
+
+### 4.1 ESP32
+1. Installer **Arduino IDE 2**.
+2. *Fichier → Préférences* → URL de gestionnaire de cartes :
+   `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
+3. *Outils → Carte → Gestionnaire de cartes* → installer **esp32** (Espressif).
+4. *Croquis → Inclure une bibliothèque → Gérer les bibliothèques* → installer **PubSubClient**.
+5. Ouvrir `esp32/smart_tank/smart_tank.ino` et modifier en haut : `WIFI_SSID`, `WIFI_PASS` et `PREFIX`.
+6. Carte : **ESP32 Dev Module**, choisir le port COM, puis **Téléverser**.
+7. Ouvrir le **Moniteur série** à 115200 bauds.
+
+> ⚠️ L'ESP32 ne fonctionne qu'en WiFi **2,4 GHz** (le partage de connexion du téléphone marche très bien). Si aucun port COM n'apparaît : installer le pilote **CH340** ou **CP2102**, ou changer de câble USB.
+
+### 4.2 Node-RED
+1. Installer **Node.js** (version LTS).
+2. Dans un terminal : `npm install -g --unsafe-perm node-red`, puis lancer `node-red`.
+3. Ouvrir http://localhost:1880 → *☰ → Importer* → choisir `node-red/flow.json` → **Importer** → **Déployer**.
+   (aucun module supplémentaire à installer)
+4. Si vous avez changé le `PREFIX` dans l'ESP32, changez-le aussi dans Node-RED, à **3 endroits** :
+   - le nœud **« Initialisation »** : `global.set('prefix', ...)`
+   - le nœud **« État des réservoirs »** : `VOTRE_PREFIXE/+/state`
+   - le nœud **« Statut ESP32 »** : `VOTRE_PREFIXE/status`
+5. Application web : **http://localhost:1880/app**
+6. Compte par défaut : **admin / admin123** (créé automatiquement dans `users.json` au premier démarrage).
+
+### 4.3 Postman
+1. Postman → **Import** → `postman/SmartWaterTank.postman_collection.json`.
+2. Les variables (`baseUrl`, `adminUser`, `adminPass`, `userUser`, `userPass`) sont dans l'onglet **Variables** de la collection.
+3. Clic droit sur la collection → **Run collection** : les tokens sont enregistrés automatiquement et les 28 tests doivent être verts.
+
+## 5. API REST
+
+Toutes les routes, sauf `/api/login`, demandent le header `Authorization: Bearer <token>`.
+
+| Méthode | URL | Rôle | Corps | Réponses |
+|---|---|---|---|---|
+| POST | `/api/login` | public | `{"username","password"}` | 200 + token, 401 |
+| GET | `/api/me` | USER, ADMIN | – | 200 |
+| GET | `/api/tanks` | USER, ADMIN | – | 200 : statut ESP32 + réservoirs + autonomie + mesures récentes |
+| GET | `/api/history[?tank=A]` | USER, ADMIN | – | 200 : cycles de pompe |
+| GET | `/api/events[?type=ALERTE]` | USER, ADMIN | – | 200 : journal |
+| POST | `/api/tanks/:id/mode` | USER, ADMIN | `{"mode":"auto"\|"manual"}` | 200, 400, 503 (ESP32 hors ligne) |
+| POST | `/api/tanks/:id/pump` | USER, ADMIN | `{"state":"on"\|"off"}` | 200, 400, 409 (mode auto), 503 |
+| GET | `/api/users` | **ADMIN** | – | 200, 403 |
+| POST | `/api/users` | **ADMIN** | `{"username","password","role"}` | 201, 400, 409, 403 |
+| DELETE | `/api/users/:username` | **ADMIN** | – | 200, 400, 404, 403 |
+
+Codes d'erreur de sécurité :
+- **401 Unauthorized** : pas de token, token falsifié ou expiré (durée de validité : 8 h)
+- **403 Forbidden** : token valide mais rôle insuffisant (un USER qui veut gérer les utilisateurs). Chaque refus est inscrit dans le journal (type SECURITE).
+
+## 6. Fonctionnement détaillé
+
+### Hystérésis (mode auto)
+```
+niveau <= 20 %  → pompe ON
+niveau >= 90 %  → pompe OFF
+entre les deux  → la pompe garde son état précédent
+```
+Sans hystérésis, la pompe s'allumerait et s'éteindrait en boucle autour d'un seul seuil, ce qui l'use.
+
+### Prévision de l'autonomie (valeur ajoutée)
+1. Vitesse de variation à chaque message : `v = Δniveau / Δt` (en %/s).
+2. Pompe OFF : vitesse de **consommation**. Pompe ON : vitesse **nette de remplissage**.
+3. Lissage par une **moyenne glissante sur les 30 dernières mesures**.
+4. Temps avant 20 % = `(niveau − 20) / v_conso`, temps avant vide = `niveau / v_conso`, temps avant plein = `(90 − niveau) / v_remplissage`.
+
+### Détection ESP32 hors ligne (2 mécanismes)
+1. **Last Will MQTT** : à la connexion, l'ESP32 confie au broker un message `offline` (retenu). Si la connexion est coupée brutalement, le broker le publie tout seul.
+2. **Watchdog Node-RED** : toutes les 2 s, si aucune mesure n'est arrivée depuis **10 s**, l'ESP32 est déclaré hors ligne (cas d'une coupure de courant sans fermeture de la connexion).
+
+Ensuite : bannière rouge + notification dans l'application, événement dans le journal, et commandes refusées (503). Dès que les mesures reviennent, l'ESP32 repasse « en ligne » automatiquement.
+
+### Sécurité
+- Mots de passe **jamais stockés en clair** : SHA-256 avec un sel aléatoire par utilisateur (`users.json`).
+- **JWT signé HS256** (secret aléatoire généré au démarrage), avec une expiration.
+- Vérification du rôle sur **chaque route**, côté serveur (masquer le menu dans la page ne suffit pas).
+
+## 7. Scénario de soutenance (10 min)
+
+| Temps | Étape | Ce qu'on montre |
+|---|---|---|
+| 0:00 | Présentation | Le montage (ESP32, 2 LEDs, bouton) et l'architecture (schéma section 2) |
+| 1:00 | **1. Connexion ADMIN** | `/app` → admin / admin123 → badge ADMIN, menu « Utilisateurs » visible |
+| 2:00 | **2. Création d'un utilisateur** | Utilisateurs → créer `etudiant` / `user123` / USER → il apparaît dans la liste |
+| 3:00 | **3. Connexion USER** | Déconnexion → connexion `etudiant` → badge USER, **pas** de menu Utilisateurs |
+| 3:30 | **4. Mesure en direct** | Les niveaux baissent chaque seconde, la courbe et l'autonomie se mettent à jour ; à 20 % la LED s'allume toute seule |
+| 5:00 | **5. Commande à distance** | Réservoir A → « Manuel » → « Pompe ON » : **la vraie LED s'allume** → « Pompe OFF » |
+| 6:00 | **6. Historique** | Onglet Historique : cycles de pompe + journal (commandes faites par `etudiant`) |
+| 7:00 | **7. Accès API interdit** | Postman : `GET /api/tanks` sans token → **401** ; `GET /api/users` avec le token USER → **403** ; le journal affiche « Accès interdit (403) » |
+| 8:30 | **8. Coupure de l'ESP32** | Débrancher le câble USB → en ≤ 10 s : bannière rouge « ESP32 HORS LIGNE », boutons désactivés, événement APPAREIL dans le journal → rebrancher → « ESP32 en ligne » |
+| 9:30 | Conclusion | Valeur ajoutée (autonomie) et améliorations possibles |
+
+## 8. Structure du dépôt
+```
+smart-water-tank/
+├── esp32/smart_tank/smart_tank.ino   code ESP32
+├── node-red/flow.json                flow à importer (application web + API + MQTT)
+├── postman/SmartWaterTank.postman_collection.json
+├── tools/simulateur_esp32.js          simule l'ESP32 (tests sans la carte)
+├── docs/                             schémas de montage, CONTRAT_INTERFACE.md, rapport, captures
+└── README.md
+```
+Fichiers créés par Node-RED à l'exécution (dans son dossier de travail) : `users.json`, `historique_cycles.csv`.
+
+## 9. Améliorations possibles
+- Vrai capteur de niveau (ultrason HC-SR04) et vraie pompe via un module relais
+- Buzzer pour les alertes et potentiomètre pour régler la consommation en direct
+- HTTPS et broker MQTT privé avec identifiants (au lieu du broker public)
+- Base de données (MySQL, InfluxDB) pour garder l'historique après un redémarrage
+- Notifications Telegram / e-mail lors des alertes
+- Prévision plus fine (régression linéaire, profils de consommation selon l'heure)
