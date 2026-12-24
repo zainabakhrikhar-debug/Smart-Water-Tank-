@@ -100,25 +100,24 @@ Les données sont gardées en mémoire, dans `users.json` et dans `historique_cy
 | Câble USB-C (données) | 1 |
 
 ### Branchements
-| Composant | Broche ESP32 | Trous de la breadboard |
+| Composant | Broche ESP32 | Branchement |
 |---|---|---|
-| GND | GND | ligne bleue (–) du bas = GND commun |
-| LED A rouge (pompe A) | **D25** → e22 | résistance d22–d26, LED : patte longue c26, patte courte c27, fil a27 → ligne bleue |
-| LED B verte (pompe B) | **D26** → e32 | résistance d32–d36, LED : patte longue c36, patte courte c37, fil a37 → ligne bleue |
-| Bouton AUTO/MANUEL | **D4** → j5 | bouton à cheval sur la rainure (f5, f7, e5, e7), fil a7 → ligne bleue |
+| GND | GND | ligne bleue (–) de la breadboard = GND commun |
+| LED A rouge (pompe A) | **D25** | D25 → résistance 330 Ω → patte longue (+) de la LED ; patte courte (–) → GND |
+| LED B verte (pompe B) | **D26** | D26 → résistance 330 Ω → patte longue (+) de la LED ; patte courte (–) → GND |
+| Bouton AUTO/MANUEL | **D4** | D4 → bouton (à cheval sur la rainure) → GND, résistance de tirage interne (INPUT_PULLUP) |
 
 L'ESP32 reste **à côté** de la breadboard : il est relié avec des fils mâle-femelle (côté femelle sur la broche de l'ESP32).
 
-- Schéma pas à pas, trou par trou : `docs/montage_breadboard.png`
-- Schéma des branchements : `docs/schema_branchements.png`
+Schéma des branchements :
 
-![Montage](docs/montage_breadboard.png)
+![Schéma des branchements](docs/schema_branchements.png)
 
 Photo du montage réel :
 
 ![Montage réel](docs/photos-prototype/montage_reel.jpg)
 
-Sur notre breadboard, les numéros de colonnes sont différents, mais les connexions sont les mêmes.
+Un exemple de placement trou par trou est donné dans `docs/montage_breadboard.png` ; sur notre montage réel, les colonnes utilisées sont différentes, mais les connexions sont les mêmes.
 
 ## 5. Installation pas à pas
 
@@ -216,7 +215,7 @@ Ensuite : bannière rouge + notification dans l'application, événement dans le
 
 ## 9. Structure du dépôt
 ```
-Smart-Water-Tank/
+Smart-Water-Tank-/
 ├── README.md
 ├── docs/
 │   ├── CONTRAT_INTERFACE.md           règles communes ESP32 / Node-RED
@@ -224,7 +223,7 @@ Smart-Water-Tank/
 │   ├── schema_branchements.png        schéma des branchements
 │   ├── diagrammes/                    les 7 diagrammes de la section 3
 │   ├── photos-prototype/              photo du montage réel
-│   └── rapport/                       rapport de la partie ESP32
+│   └── rapport/                       rapports : partie ESP32, partie serveur, rapport complet
 ├── esp32/
 │   ├── README.md
 │   └── smart_tank/smart_tank.ino      code ESP32
