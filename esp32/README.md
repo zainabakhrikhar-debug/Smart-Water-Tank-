@@ -4,8 +4,8 @@ Ce programme simule deux réservoirs (A et B), commande une LED par pompe et env
 
 | Broche | Élément |
 |---|---|
-| D25 | LED rouge (pompe A) avec résistance 220 Ω |
-| D26 | LED verte (pompe B) avec résistance 220 Ω |
+| D25 | LED rouge (pompe A) avec résistance 330 Ω |
+| D26 | LED verte (pompe B) avec résistance 330 Ω |
 | D4 | bouton auto / manuel |
 | GND | masse commune |
 
