@@ -94,7 +94,7 @@ Les données sont gardées en mémoire, dans `users.json` et dans `historique_cy
 | ESP32 DevKit (ESP-WROOM-32, 30 broches, USB-C) | 1 |
 | Breadboard 830 points | 1 |
 | LED rouge (pompe A) et LED verte (pompe B) | 2 |
-| Résistances 220 Ω (rouge-rouge-marron) | 2 |
+| Résistances 330 Ω (orange-orange-marron) | 2 |
 | Bouton poussoir 4 pattes | 1 |
 | Fils Dupont mâle-mâle et mâle-femelle | ~10 |
 | Câble USB-C (données) | 1 |
