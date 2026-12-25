@@ -6,6 +6,7 @@ Mini-projet IoT – Licence IDAI, FST Tanger
 Réservoirs virtuels avec niveau simulé (%), alertes presque vide/plein, LED = pompe avec hystérésis (modes auto/manuel), historique des cycles.
 **Valeur ajoutée : prévision de l'autonomie restante.**
 Application web sécurisée : comptes ADMIN / USER, API REST protégée par token JWT, alerte ESP32 hors ligne.
+**Base de données MongoDB** : utilisateurs, mesures, cycles de pompe et journal des événements.
 
 - **Binôme :** Akhrikhar Zainab – Lazhar Dina
 - **Vidéo de démonstration :** (à venir)
@@ -22,12 +23,13 @@ Application web sécurisée : comptes ADMIN / USER, API REST protégée par toke
 | Sécurité : la pompe se coupe toujours à 100 % | ESP32 |
 | Alertes presque vide (< 15 %) / presque plein (> 95 %) | ESP32 + Node-RED |
 | **Prévision de l'autonomie** (temps avant 20 %, avant 0 %, avant plein) | Node-RED |
-| Historique des cycles de pompe (+ fichier CSV) | Node-RED |
+| Historique des cycles de pompe (MongoDB + fichier CSV) | Node-RED + MongoDB |
 | Journal des événements (alertes, commandes, connexions, sécurité, appareil) | Node-RED |
 | **Connexion avec comptes ADMIN / USER** (mots de passe hachés SHA-256 + sel) | Node-RED |
 | **Gestion des utilisateurs** (créer, lister, supprimer) réservée à l'ADMIN | Node-RED |
 | **API REST protégée par token JWT** : 401 sans token, 403 si rôle insuffisant | Node-RED |
 | **Alerte ESP32 hors ligne** : Last Will MQTT + watchdog 10 s | ESP32 + Node-RED |
+| **Base de données MongoDB** : collections `users`, `measures`, `cycles`, `events` avec index | Node-RED + MongoDB |
 
 ## 2. Architecture
 
@@ -39,9 +41,15 @@ Application web sécurisée : comptes ADMIN / USER, API REST protégée par toke
  │ LEDs, bouton │    commandes       │                  │        │ - watchdog hors ligne     │
  │ Last Will    │ ── "offline" ────▶ │                  │        │ - API REST + JWT (/api)   │
  └──────────────┘                    └──────────────────┘        │ - application web (/app)  │
-                                                                 └─────────────▲─────────────┘
-                                                                               │ HTTP + Bearer token
-                                                          Navigateur (ADMIN/USER) et Postman
+                                                                 └──────▲─────────────▲──────┘
+                                                    HTTP + Bearer token │             │ lecture / écriture
+                                                                        │             ▼
+                                    Navigateur (ADMIN/USER) et Postman         ┌───────────────────────┐
+                                                                               │ MongoDB               │
+                                                                               │ base smart_water_tank │
+                                                                               │ users, measures,      │
+                                                                               │ cycles, events        │
+                                                                               └───────────────────────┘
 ```
 
 ### Topics MQTT
@@ -84,7 +92,17 @@ Application web sécurisée : comptes ADMIN / USER, API REST protégée par toke
 ### 3.7 Schéma des données
 ![Schéma des données](docs/diagrammes/07_schema_donnees.png)
 
-Les données sont gardées en mémoire, dans `users.json` et dans `historique_cycles.csv`. Cette version n'utilise pas MongoDB.
+Les données sont enregistrées dans la base **MongoDB `smart_water_tank`** :
+
+| Collection | Contenu | Index |
+|---|---|---|
+| `users` | comptes : `username`, `role`, `salt`, `hash` (SHA-256), `created_at` | `username` (unique) |
+| `measures` | chaque mesure reçue de l'ESP32 : `tank`, `time`, `level`, `pump`, `mode`, `alert`, `rssi` | `tank + time` ; `time` (TTL : mesures supprimées après 7 jours) |
+| `cycles` | cycles de pompe : `n`, `tank`, `start`, `end`, `duration_s`, `level_start`, `level_end`, `mode` | `n` (unique) ; `tank + start` |
+| `events` | journal : `time`, `type`, `user`, `message` | `time` ; `type + time` |
+
+Node-RED garde aussi en mémoire l'état temps réel (niveaux, courbe, autonomie) et écrit une copie des cycles dans `historique_cycles.csv`.
+Si MongoDB n'est pas lancé, l'application continue en mémoire et se reconnecte toute seule à MongoDB (nouvel essai toutes les 15 s).
 
 ## 4. Matériel et montage
 
@@ -133,19 +151,26 @@ Un exemple de placement trou par trou est donné dans `docs/montage_breadboard.p
 
 > ⚠️ L'ESP32 ne fonctionne qu'en WiFi **2,4 GHz** (le partage de connexion du téléphone marche très bien). Si aucun port COM n'apparaît : installer le pilote **CH340** ou **CP2102**, ou changer de câble USB.
 
-### 5.2 Node-RED
+### 5.2 MongoDB
+1. Installer **MongoDB Community Server** (https://www.mongodb.com/try/download/community), en laissant cochés **« Install MongoD as a Service »** et **« Install MongoDB Compass »**.
+2. MongoDB démarre tout seul sur `mongodb://127.0.0.1:27017`. Rien d'autre à créer : la base `smart_water_tank`, ses collections et ses index sont créés par Node-RED au premier démarrage.
+3. Pour voir les données : ouvrir **MongoDB Compass** → **Connect** (`mongodb://localhost:27017`) → base `smart_water_tank`.
+
+### 5.3 Node-RED
 1. Installer **Node.js** (version LTS).
 2. Dans un terminal : `npm install -g --unsafe-perm node-red`, puis lancer `node-red`.
 3. Ouvrir http://localhost:1880 → *☰ → Importer* → choisir `node-red/flow.json` → **Importer** → **Déployer**.
-   (aucun module supplémentaire à installer)
+   Node-RED installe tout seul le module `mongodb` au déploiement. Si un message d'erreur parle du module `mongodb`, fermer Node-RED, taper `cd %USERPROFILE%\.node-red` puis `npm install mongodb`, et relancer `node-red`.
+   Le nœud **« Connexion MongoDB + utilisateurs »** doit afficher en vert : *MongoDB connecté*.
 4. Si vous avez changé le `PREFIX` dans l'ESP32, changez-le aussi dans Node-RED, à **3 endroits** :
    - le nœud **« Initialisation »** : `global.set('prefix', ...)`
    - le nœud **« État des réservoirs »** : `VOTRE_PREFIXE/+/state`
    - le nœud **« Statut ESP32 »** : `VOTRE_PREFIXE/status`
+   - (si MongoDB est sur une autre machine : changer `mongoUrl` dans le nœud **« Initialisation »**)
 5. Application web : **http://localhost:1880/app**
-6. Compte par défaut : **admin / admin123** (créé automatiquement dans `users.json` au premier démarrage).
+6. Compte par défaut : **admin / admin123** (créé automatiquement dans la collection `users` au premier démarrage).
 
-### 5.3 Postman
+### 5.4 Postman
 1. Postman → **Import** → `postman/SmartWaterTank.postman_collection.json`.
 2. Les variables (`baseUrl`, `adminUser`, `adminPass`, `userUser`, `userPass`) sont dans l'onglet **Variables** de la collection.
 3. Clic droit sur la collection → **Run collection** : les tokens sont enregistrés automatiquement et les 28 tests doivent être verts.
@@ -158,9 +183,9 @@ Toutes les routes, sauf `/api/login`, demandent le header `Authorization: Bearer
 |---|---|---|---|---|
 | POST | `/api/login` | public | `{"username","password"}` | 200 + token, 401 |
 | GET | `/api/me` | USER, ADMIN | – | 200 |
-| GET | `/api/tanks` | USER, ADMIN | – | 200 : statut ESP32 + réservoirs + autonomie + mesures récentes |
-| GET | `/api/history[?tank=A]` | USER, ADMIN | – | 200 : cycles de pompe |
-| GET | `/api/events[?type=ALERTE]` | USER, ADMIN | – | 200 : journal |
+| GET | `/api/tanks` | USER, ADMIN | – | 200 : statut ESP32 + état de MongoDB + réservoirs + autonomie + mesures récentes |
+| GET | `/api/history[?tank=A]` | USER, ADMIN | – | 200 : cycles de pompe (lus dans MongoDB) |
+| GET | `/api/events[?type=ALERTE]` | USER, ADMIN | – | 200 : journal (lu dans MongoDB) |
 | POST | `/api/tanks/:id/mode` | USER, ADMIN | `{"mode":"auto"\|"manual"}` | 200, 400, 503 (ESP32 hors ligne) |
 | POST | `/api/tanks/:id/pump` | USER, ADMIN | `{"state":"on"\|"off"}` | 200, 400, 409 (mode auto), 503 |
 | GET | `/api/users` | **ADMIN** | – | 200, 403 |
@@ -194,7 +219,7 @@ Sans hystérésis, la pompe s'allumerait et s'éteindrait en boucle autour d'un 
 Ensuite : bannière rouge + notification dans l'application, événement dans le journal, et commandes refusées (503). Dès que les mesures reviennent, l'ESP32 repasse « en ligne » automatiquement.
 
 ### Sécurité
-- Mots de passe **jamais stockés en clair** : SHA-256 avec un sel aléatoire par utilisateur (`users.json`).
+- Mots de passe **jamais stockés en clair** : SHA-256 avec un sel aléatoire par utilisateur (collection `users` de MongoDB).
 - **JWT signé HS256** (secret aléatoire généré au démarrage), avec une expiration.
 - Vérification du rôle sur **chaque route**, côté serveur (masquer le menu dans la page ne suffit pas).
 
@@ -208,7 +233,7 @@ Ensuite : bannière rouge + notification dans l'application, événement dans le
 | 3:00 | **3. Connexion USER** | Déconnexion → connexion `etudiant` → badge USER, **pas** de menu Utilisateurs |
 | 3:30 | **4. Mesure en direct** | Les niveaux baissent chaque seconde, la courbe et l'autonomie se mettent à jour ; à 20 % la LED s'allume toute seule |
 | 5:00 | **5. Commande à distance** | Réservoir A → « Manuel » → « Pompe ON » : **la vraie LED s'allume** → « Pompe OFF » |
-| 6:00 | **6. Historique** | Onglet Historique : cycles de pompe + journal (commandes faites par `etudiant`) |
+| 6:00 | **6. Historique** | Onglet Historique : cycles de pompe + journal (commandes faites par `etudiant`) ; les mêmes données dans **MongoDB Compass** (collections `cycles`, `events`, `users`) |
 | 7:00 | **7. Accès API interdit** | Postman : `GET /api/tanks` sans token → **401** ; `GET /api/users` avec le token USER → **403** ; le journal affiche « Accès interdit (403) » |
 | 8:30 | **8. Coupure de l'ESP32** | Débrancher le câble USB → en ≤ 10 s : bannière rouge « ESP32 HORS LIGNE », boutons désactivés, événement APPAREIL dans le journal → rebrancher → « ESP32 en ligne » |
 | 9:30 | Conclusion | Valeur ajoutée (autonomie) et améliorations possibles |
@@ -227,16 +252,16 @@ Smart-Water-Tank-/
 ├── esp32/
 │   ├── README.md
 │   └── smart_tank/smart_tank.ino      code ESP32
-├── node-red/flow.json                 flow à importer (application web + API + MQTT)
+├── node-red/flow.json                 flow à importer (application web + API + MQTT + MongoDB)
 ├── postman/SmartWaterTank.postman_collection.json
 └── tools/simulateur_esp32.js          simule l'ESP32 (tests sans la carte)
 ```
-Fichiers créés par Node-RED à l'exécution (dans son dossier de travail) : `users.json`, `historique_cycles.csv`.
+Créés à l'exécution : la base MongoDB `smart_water_tank` et le fichier `historique_cycles.csv` (dans le dossier de travail de Node-RED).
 
 ## 10. Améliorations possibles
 - Vrai capteur de niveau (ultrason HC-SR04) et vraie pompe via un module relais
 - Buzzer pour les alertes et potentiomètre pour régler la consommation en direct
 - HTTPS et broker MQTT privé avec identifiants (au lieu du broker public)
-- Base de données (MySQL, InfluxDB) pour garder l'historique après un redémarrage
+- Graphiques de l'historique enregistré dans MongoDB (MongoDB Charts ou Grafana), et MongoDB protégé par un utilisateur et un mot de passe
 - Notifications Telegram / e-mail lors des alertes
 - Prévision plus fine (régression linéaire, profils de consommation selon l'heure)
