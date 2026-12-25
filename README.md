@@ -26,7 +26,7 @@ Installation, topics MQTT, API et sécurité : voir [`smart-project/README.md`](
 |---|---|
 | Code source | [`smart-project/`](smart-project/) |
 | Documentation API (Postman) | https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-workspace/collection/ou6s07y/smart-water-tank-api-express (29 requêtes, 33 tests réussis, 0 erreur) |
-| Rapport complet | [`Rapport_complet_Smart_Water_Tank.docx`](smart-project/documentation/rapports/Rapport_complet_Smart_Water_Tank.docx) |
+| Rapport complet | [Rapport - Sujet 03 - Smart Water Tank Management - Equipe B](smart-project/documentation/rapports/Rapport%20-%20Sujet%2003%20-%20Smart%20Water%20Tank%20Management%20-%20Equipe%20B.docx) |
 | Rapport partie 1 (matériel, ESP32, MQTT) | [`Rapport_partie_ESP32.docx`](smart-project/documentation/rapports/Rapport_partie_ESP32.docx) – Dina |
 | Rapport partie 2 (serveur, base, application, tests) | [`Rapport_Partie2_Serveur_Application.docx`](smart-project/documentation/rapports/Rapport_Partie2_Serveur_Application.docx) – Zainab |
 | Captures de la version finale | [`smart-project/documentation/captures/`](smart-project/documentation/captures/) |
