@@ -1,10 +1,12 @@
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <time.h>
 #include "config.h"
+#if MQTT_TLS
+#include <WiFiClientSecure.h>
 #include "certificat.h"
+#endif
 
 // broches
 const int PIN_LED_A = 25;
@@ -34,7 +36,11 @@ Reservoir tanks[2] = {
   {'B', PIN_LED_B, 45.0, false, false, 0.35, 1.6, "none", false, 20, 90, 15, 95}
 };
 
+#if MQTT_TLS
 WiFiClientSecure wifiClient;
+#else
+WiFiClient wifiClient;
+#endif
 PubSubClient mqtt(wifiClient);
 
 unsigned long dernierTick      = 0;
@@ -244,8 +250,10 @@ void setup() {
 
   configTime(0, 0, "pool.ntp.org", "time.google.com");
 
+#if MQTT_TLS
   wifiClient.setCACert(CERTIFICAT_RACINE);
   wifiClient.setHandshakeTimeout(10);
+#endif
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setBufferSize(512);
   mqtt.setSocketTimeout(5);

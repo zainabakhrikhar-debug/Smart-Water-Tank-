@@ -1,6 +1,6 @@
 # ESP32
 
-Le programme simule deux réservoirs, commande une LED par pompe et échange avec le backend en MQTT sécurisé (TLS).
+Le programme simule deux réservoirs, commande une LED par pompe et échange avec le backend en MQTT, avec un identifiant et un mot de passe.
 
 | Broche | Élément |
 |---|---|

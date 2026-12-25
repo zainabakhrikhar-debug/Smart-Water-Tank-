@@ -1,4 +1,4 @@
-// certificat racine ISRG Root X1 (Let's Encrypt), utilise par HiveMQ Cloud
+// certificat racine ISRG Root X1 (Let's Encrypt), utile seulement si MQTT_TLS vaut 1
 #pragma once
 
 const char CERTIFICAT_RACINE[] PROGMEM = R"EOF(

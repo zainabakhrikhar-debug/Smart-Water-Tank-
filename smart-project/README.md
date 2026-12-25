@@ -25,7 +25,7 @@ Deux réservoirs virtuels sont surveillés et commandés à distance. Une LED re
 | `documentation/` | rapports, diagrammes, photos, collection Postman |
 
 ## MQTT
-Préfixe : `kit-esp32/03/A/akhrikhar-lazhar` (modèle : `kit-esp32/<sujet>/<A|B>/<equipe>`)
+Préfixe : `kit-esp32/03/B/akhrikhar-lazhar` (modèle : `kit-esp32/<sujet>/<A|B>/<equipe>`)
 
 | Topic | Sens | Contenu |
 |---|---|---|
@@ -35,7 +35,7 @@ Préfixe : `kit-esp32/03/A/akhrikhar-lazhar` (modèle : `kit-esp32/<sujet>/<A|B>
 | `/config/A` | backend → ESP32 | seuils du réservoir (retenu) |
 
 ## Installation
-Il faut Node.js 20 ou plus récent, MongoDB et un broker MQTT avec deux identifiants, `esp32` et `backend` : un cluster gratuit HiveMQ Cloud (TLS), ou Mosquitto avec un fichier de mots de passe.
+Il faut Node.js 20 ou plus récent, MongoDB et un broker MQTT avec deux identifiants, `esp32` et `backend` : Mosquitto avec un fichier de mots de passe (`allow_anonymous false`). Le programme accepte aussi un broker en ligne avec TLS (`MQTT_TLS` à 1).
 
 **1. Backend** (premier terminal)
 ```
@@ -84,7 +84,7 @@ Version publique : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-wor
 - Mots de passe hachés avec bcrypt, token JWT qui expire après 8 heures
 - Rôle et droits sur le réservoir vérifiés par le backend à chaque requête
 - Données vérifiées par le backend et par l'ESP32, essais de connexion limités
-- Broker MQTT avec mot de passe, identifiants différents pour la carte et le backend ; le programme de la carte utilise TLS
+- Broker MQTT avec mot de passe, identifiants différents pour la carte et le backend ; TLS possible avec un broker en ligne (non essayé)
 - Secrets dans `.env` et `config.h`, jamais publiés
 
 ## État des tests
