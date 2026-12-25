@@ -93,7 +93,7 @@ Version publique : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-wor
 - Le capteur HC-SR04 (mode réel) n'a pas été branché.
 
 ## Rapports
-- [Rapport complet](documentation/rapports/Rapport_complet_Smart_Water_Tank.docx)
+- [Rapport - Sujet 03 - Smart Water Tank Management - Equipe B](documentation/rapports/Rapport%20-%20Sujet%2003%20-%20Smart%20Water%20Tank%20Management%20-%20Equipe%20B.docx)
 - [Partie 1 : matériel, ESP32 et MQTT](documentation/rapports/Rapport_partie_ESP32.docx) (Dina)
 - [Partie 2 : serveur, base de données, application et tests](documentation/rapports/Rapport_Partie2_Serveur_Application.docx) (Zainab)
 
@@ -101,7 +101,7 @@ Version publique : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-wor
 1. [Cas d'utilisation](documentation/diagrammes/01_cas_utilisation.png)
 2. [Architecture](documentation/diagrammes/02_architecture.png)
 3. [Séquence d'une mesure](documentation/diagrammes/03_sequence_mesure.png)
-4. [Séquence d'une commande](documentation/diagrammes/04_sequence_commande.png)
+4. [Séquence d'une commande](documentation/diagrammes/04_sequence_commande.png)]
 5. [Logique de la pompe](documentation/diagrammes/05_logique_pompe.png)
 6. [Classes](documentation/diagrammes/06_classes.png)
 7. [Collections et index](documentation/diagrammes/07_schema_donnees.png)
