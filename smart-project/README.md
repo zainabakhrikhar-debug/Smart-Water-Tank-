@@ -1,0 +1,100 @@
+# Smart Water Tank Management
+
+Mini-projet IoT, Licence IDAI, FST Tanger. **Sujet 03.**
+**Binôme :** Akhrikhar Zainab, Lazhar Dina
+
+Deux réservoirs virtuels sont surveillés et commandés à distance. Une LED représente chaque pompe. **Valeur ajoutée : prévision de l'autonomie restante.**
+
+## Fonctionnalités
+- Mesures en direct, modes automatique (hystérésis) et manuel, commande de la pompe
+- Seuils réglables par l'ADMIN et envoyés à l'ESP32
+- Alertes : presque vide, presque plein, ESP32 hors ligne
+- Historique avec filtre par période, statistiques et cycles de la pompe
+- Comptes ADMIN et USER ; un USER voit seulement les réservoirs qui lui sont attribués
+- Gestion des utilisateurs, des ESP32 et des réservoirs, journal d'audit
+
+## Architecture
+![Architecture](documentation/diagrammes/02_architecture.png)
+
+| Dossier | Contenu |
+|---|---|
+| `esp32/` | programme de la carte (Arduino, C++) |
+| `backend/` | API Node.js / Express, MQTT.js, Mongoose, JWT, bcrypt |
+| `frontend/` | application React (Vite, Recharts) |
+| `database/` | script du premier ADMIN, collections, index, analyse |
+| `documentation/` | rapports, diagrammes, photos, collection Postman |
+
+## MQTT
+Préfixe : `kit-esp32/03/A/akhrikhar-lazhar` (modèle : `kit-esp32/<sujet>/<A|B>/<equipe>`)
+
+| Topic | Sens | Contenu |
+|---|---|---|
+| `/telemetry` | ESP32 → backend | `deviceId`, `timestamp`, `source`, `tank`, `level`, `pump`, `mode`, `alert`, `rssi` |
+| `/status` | ESP32 ou broker → backend | `online` ou `offline` (Last Will, retenu) |
+| `/commands` | backend → ESP32 | `{"tank":"A","mode":"manual"}` ou `{"tank":"A","pump":"on"}` |
+| `/config/A` | backend → ESP32 | seuils du réservoir (retenu) |
+
+## Installation
+Il faut Node.js 20 ou plus récent, MongoDB et un broker MQTT avec deux identifiants, `esp32` et `backend` : un cluster gratuit HiveMQ Cloud (TLS), ou Mosquitto avec un fichier de mots de passe.
+
+**1. Backend** (premier terminal)
+```
+cd backend
+npm install
+copy .env.example .env
+```
+Remplir `.env`, puis :
+```
+npm run seed
+npm start
+```
+`npm run seed` crée le premier ADMIN avec le nom et le mot de passe écrits dans `.env`. C'est la seule façon de le créer.
+
+**2. Frontend** (deuxième terminal)
+```
+cd frontend
+npm install
+npm run dev
+```
+Ouvrir http://localhost:5173
+
+**3. ESP32 :** voir [esp32/README.md](esp32/README.md). Sans la carte, lancer le simulateur dans un troisième terminal :
+```
+cd backend
+node tools/simulateur-esp32.js
+```
+Ne jamais lancer le simulateur et la carte en même temps.
+
+## API REST
+Toutes les routes commencent par `/api`. Sauf `/auth/login` et `/health`, elles demandent l'en-tête `Authorization: Bearer <token>`.
+
+| Route | Rôle |
+|---|---|
+| `POST /auth/login`, `GET /auth/me`, `PATCH /auth/preferences` | tous |
+| `GET /tanks`, `GET /tanks/:id`, `POST /tanks/:id/commands` | réservoirs autorisés |
+| `GET /tanks/:id/measures`, `/stats`, `/cycles` avec `?from=&to=` | réservoirs autorisés |
+| `GET /alerts`, `PATCH /alerts/:id/ack`, `GET /commands` | tous (données autorisées) |
+| `POST /tanks`, `PATCH /tanks/:id`, `DELETE /tanks/:id` | ADMIN |
+| `/users`, `/devices` (créer, lire, modifier, supprimer), `GET /audit` | ADMIN |
+
+Collection Postman : `documentation/SmartWaterTank.postman_collection.json`
+
+## Sécurité
+- Mots de passe hachés avec bcrypt, token JWT qui expire après 8 heures
+- Rôle et droits sur le réservoir vérifiés par le backend à chaque requête
+- Données vérifiées par le backend et par l'ESP32, essais de connexion limités
+- Broker MQTT avec mot de passe, identifiants différents pour la carte et le backend ; le programme de la carte utilise TLS
+- Secrets dans `.env` et `config.h`, jamais publiés
+
+## État des tests
+- Le montage réel a été testé et filmé avec la première version du projet.
+- Cette version a été testée avec le simulateur et un broker Mosquitto protégé par mot de passe. HiveMQ Cloud est prévu, mais n'a pas encore été essayé. Le nouveau programme de l'ESP32 compile, mais il n'a pas encore été essayé sur la carte.
+
+## Diagrammes
+1. [Cas d'utilisation](documentation/diagrammes/01_cas_utilisation.png)
+2. [Architecture](documentation/diagrammes/02_architecture.png)
+3. [Séquence d'une mesure](documentation/diagrammes/03_sequence_mesure.png)
+4. [Séquence d'une commande](documentation/diagrammes/04_sequence_commande.png)
+5. [Logique de la pompe](documentation/diagrammes/05_logique_pompe.png)
+6. [Classes](documentation/diagrammes/06_classes.png)
+7. [Collections et index](documentation/diagrammes/07_schema_donnees.png)

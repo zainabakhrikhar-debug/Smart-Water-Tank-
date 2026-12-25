@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.env
+esp32/src/main/config.h
