@@ -88,8 +88,9 @@ Version publique : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-wor
 - Secrets dans `.env` et `config.h`, jamais publiés
 
 ## État des tests
-- Le montage réel a été testé et filmé avec la première version du projet : [vidéo](https://drive.google.com/file/d/1pbAiCjy4Go1luno0zQnnQeHDERFEe4x6/view?usp=sharing).
-- Cette version a été testée avec le simulateur et un broker Mosquitto protégé par mot de passe (connexion anonyme refusée). Les 8 étapes du scénario de démonstration et la collection Postman réussissent (25/12/2026). HiveMQ Cloud est prévu, mais n'a pas encore été essayé. Le nouveau programme de l'ESP32 compile, mais il n'a pas encore été essayé sur la carte.
+- Version finale testée et filmée avec la vraie carte ESP32 le 25/12/2026 : mesures en direct, commande des deux LED, alertes, droits du USER et détection hors ligne. Voir la [vidéo](https://drive.google.com/file/d/126eP66dzzWjMu86cqnfk-TtMiW7gx4U8/view?usp=sharing) ([copie dans le dépôt](documentation/video/Video_demo_version_finale.mp4)).
+- Tests faits aussi avec le simulateur et un broker Mosquitto protégé par mot de passe (connexion anonyme refusée) : les 8 étapes du scénario de démonstration et la collection Postman réussissent.
+- Le capteur HC-SR04 (mode réel) n'a pas été branché.
 
 ## Rapports
 - [Rapport complet](documentation/rapports/Rapport_complet_Smart_Water_Tank.docx)

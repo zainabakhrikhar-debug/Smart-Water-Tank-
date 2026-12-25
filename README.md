@@ -30,13 +30,14 @@ Installation, topics MQTT, API et sécurité : voir [`smart-project/README.md`](
 | Rapport partie 1 (matériel, ESP32, MQTT) | [`Rapport_partie_ESP32.docx`](smart-project/documentation/rapports/Rapport_partie_ESP32.docx) – Dina |
 | Rapport partie 2 (serveur, base, application, tests) | [`Rapport_Partie2_Serveur_Application.docx`](smart-project/documentation/rapports/Rapport_Partie2_Serveur_Application.docx) – Zainab |
 | Captures de la version finale | [`smart-project/documentation/captures/`](smart-project/documentation/captures/) |
-| Vidéo du montage réel (première version) | https://drive.google.com/file/d/1pbAiCjy4Go1luno0zQnnQeHDERFEe4x6/view?usp=sharing |
+| Vidéo de la version finale, avec la vraie carte | https://drive.google.com/file/d/126eP66dzzWjMu86cqnfk-TtMiW7gx4U8/view?usp=sharing (copie : [`Video_demo_version_finale.mp4`](smart-project/documentation/video/Video_demo_version_finale.mp4)) |
+| Vidéo de la première version (Node-RED) | https://drive.google.com/file/d/1pbAiCjy4Go1luno0zQnnQeHDERFEe4x6/view?usp=sharing |
 
 ## État des tests
 
-- Le montage réel a été testé et filmé avec la première version du projet (Node-RED).
-- La version finale (Express et React) a été testée avec le simulateur et un broker **Mosquitto authentifié** (connexion anonyme refusée, identifiants séparés `esp32` et `backend`) : les 8 étapes du scénario de démonstration et la collection Postman réussissent.
-- Le nouveau programme de l'ESP32 n'a pas encore été essayé sur la carte.
+- La version finale (Express et React) a été testée et filmée avec la vraie carte ESP32 le 25/12/2026 : mesures en direct, commande des deux LED, alertes, droits du USER et détection hors ligne.
+- Elle a aussi été testée avec le simulateur et un broker **Mosquitto authentifié** (connexion anonyme refusée, identifiants séparés `esp32` et `backend`) : les 8 étapes du scénario de démonstration et la collection Postman réussissent.
+- Le capteur HC-SR04 (mode réel) n'a pas été branché : les niveaux sont simulés par la carte.
 
 ## Première version (historique)
 

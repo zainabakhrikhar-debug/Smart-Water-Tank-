@@ -23,7 +23,7 @@ Arduino IDE demande que `main.ino` soit dans un dossier `main` : c'est pour cela
 `MODE_SIMULATION` vaut 1 (niveaux simulés, `source: "simulated"`) ou 0 (réservoir A mesuré par un HC-SR04, `source: "real"`). Le réservoir B reste simulé. Attention : la sortie ECHO du HC-SR04 est en 5 V, il faut un pont diviseur avant D19.
 
 ## État des tests
-Le programme compile pour ESP32 Dev Module dans les deux modes. **Il n'a pas encore été essayé sur la carte.** Le montage a été testé et filmé avec la première version du projet.
+Le programme compile pour ESP32 Dev Module dans les deux modes. Le mode simulation a été testé et filmé sur la carte le 25/12/2026 (voir `documentation/video/`). Le mode capteur n'a pas été essayé.
 
 ## Sans la carte
 `backend/tools/simulateur-esp32.js` envoie les mêmes messages.
