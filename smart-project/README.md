@@ -77,7 +77,8 @@ Toutes les routes commencent par `/api`. Sauf `/auth/login` et `/health`, elles 
 | `POST /tanks`, `PATCH /tanks/:id`, `DELETE /tanks/:id` | ADMIN |
 | `/users`, `/devices` (créer, lire, modifier, supprimer), `GET /audit` | ADMIN |
 
-Collection Postman : `documentation/SmartWaterTank.postman_collection.json`
+Collection Postman : `documentation/SmartWaterTank.postman_collection.json` (29 requêtes, **33 tests réussis, 0 erreur**)
+Version publique : https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-workspace/collection/ou6s07y/smart-water-tank-api-express
 
 ## Sécurité
 - Mots de passe hachés avec bcrypt, token JWT qui expire après 8 heures
@@ -87,8 +88,13 @@ Collection Postman : `documentation/SmartWaterTank.postman_collection.json`
 - Secrets dans `.env` et `config.h`, jamais publiés
 
 ## État des tests
-- Le montage réel a été testé et filmé avec la première version du projet.
-- Cette version a été testée avec le simulateur et un broker Mosquitto protégé par mot de passe. HiveMQ Cloud est prévu, mais n'a pas encore été essayé. Le nouveau programme de l'ESP32 compile, mais il n'a pas encore été essayé sur la carte.
+- Le montage réel a été testé et filmé avec la première version du projet : [vidéo](https://drive.google.com/file/d/1pbAiCjy4Go1luno0zQnnQeHDERFEe4x6/view?usp=sharing).
+- Cette version a été testée avec le simulateur et un broker Mosquitto protégé par mot de passe (connexion anonyme refusée). Les 8 étapes du scénario de démonstration et la collection Postman réussissent (25/12/2026). HiveMQ Cloud est prévu, mais n'a pas encore été essayé. Le nouveau programme de l'ESP32 compile, mais il n'a pas encore été essayé sur la carte.
+
+## Rapports
+- [Rapport complet](documentation/rapports/Rapport_complet_Smart_Water_Tank.docx)
+- [Partie 1 : matériel, ESP32 et MQTT](documentation/rapports/Rapport_partie_ESP32.docx) (Dina)
+- [Partie 2 : serveur, base de données, application et tests](documentation/rapports/Rapport_Partie2_Serveur_Application.docx) (Zainab)
 
 ## Diagrammes
 1. [Cas d'utilisation](documentation/diagrammes/01_cas_utilisation.png)
