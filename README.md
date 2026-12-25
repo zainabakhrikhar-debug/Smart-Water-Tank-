@@ -9,7 +9,7 @@ Application web sécurisée : comptes ADMIN / USER, API REST protégée par toke
 **Base de données MongoDB** : utilisateurs, mesures, cycles de pompe et journal des événements.
 
 - **Binôme :** Akhrikhar Zainab – Lazhar Dina
-- **Vidéo de démonstration :** [docs/video/Video_demo_Smart_Water_Tank_github.mp4](docs/video/Video_demo_Smart_Water_Tank_github.mp4)
+- **Vidéo de démonstration :** https://drive.google.com/file/d/1pbAiCjy4Go1luno0zQnnQeHDERFEe4x6/view?usp=sharing (copie dans le dépôt : [docs/video](docs/video/Video_demo_Smart_Water_Tank_github.mp4))
 - **Collection Postman :** https://www.postman.com/akhrikhar-zainab-5497164/zainab-s-workspace/collection/71q3wbv/smart-water-tank-api-v2-scurise
 
 ## 1. Fonctionnalités
